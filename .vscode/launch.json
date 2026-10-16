@@ -1,0 +1,6 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {"name": "EMBER synthetic demo", "type": "debugpy", "request": "launch", "module": "ember", "args": ["demo", "--out", "runs/demo"], "console": "integratedTerminal"}
+  ]
+}

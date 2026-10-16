@@ -1,0 +1,162 @@
+[
+  {
+    "original": "EMBER tries to guess where a wildfire will spread in the next 24 hours. We cut the map around a fire into small squares called pixels (375 m wide). For every pixel the model gives a number between 0 and 1: how likely that pixel is on fire tomorrow. We know today’s fire, the shape of the land, the fuel (grass, shrubs, forest) and the weather.",
+    "corrected": "EMBER tries to guess where new active-fire detections will appear in the next daily observation window. We cut the map around a fire into small squares called pixels (nominally 375 m wide). For every eligible pixel the model gives a number between 0 and 1: how likely that pixel is detected as active fire tomorrow, having no earlier detection in the available event record. We know today’s fire detections, the shape of the land, land cover and available weather. This is a noisy detection target, not verified physical spread or burned area."
+  },
+  {
+    "original": "Build a clean dataset: for every fire and day, one small map tile with fire, terrain, fuel and weather.",
+    "corrected": "Build a clean dataset: for every fire and day, one or more non-overlapping map tiles with fire detections, terrain, land cover and weather."
+  },
+  {
+    "original": "Build at least two of the math modules P, T, W, N (section 4). We choose them by interest, in any order.",
+    "corrected": "Build at least two of the math modules P, T, W, N (section 4). We choose them by interest, respecting T’s spatial-model dependency and W’s spread-simulator dependency."
+  },
+  {
+    "original": "A tile is a block of 128 × 128 pixels (about 48 km wide) cut around a fire, one per fire and day. ",
+    "corrected": "A tile is a block of up to 128 × 128 pixels (nominally about 48 km wide for a full tile) cut from an event frame. One fire and day can have several non-overlapping tiles, with smaller tiles at the edges. "
+  },
+  {
+    "original": "A new pixel is burning tomorrow but never burned before. ",
+    "corrected": "A new pixel has an active-fire detection tomorrow and no earlier detection in the available event record. This does not establish that it never burned before. "
+  },
+  {
+    "original": "It is what we guess; pixels that already burn are easy, so we do not score them. ",
+    "corrected": "It is what we guess; pixels with any prior detection in the available event record are excluded from the candidate and scoring mask. "
+  },
+  {
+    "original": "AUPRC is our main score: it checks whether the pixels that really burn sit near the top of the model’s list (1 is perfect; random guessing gives a very low value, because few pixels burn).",
+    "corrected": "Average precision (AP) is our main PR summary: it checks whether the new detected pixels sit near the top of the model’s list (1 is perfect; the no-skill reference is the positive fraction). AP is reported as undefined when there are no positives; Brier is still reported. AP is not the same numerical convention as trapezoidal PR area."
+  },
+  {
+    "original": "Fuel type",
+    "corrected": "Land cover proxy"
+  },
+  {
+    "original": "LANDFIRE fuel models",
+    "corrected": "MODIS MCD12Q1 IGBP land-cover classes; not Rothermel fuel models"
+  },
+  {
+    "original": "LANDFIRE; slope is computed from the height",
+    "corrected": "SRTM elevation, with derived slope and aspect"
+  },
+  {
+    "original": "Wind, temperature, humidity, rain",
+    "corrected": "Daily wind, temperature, specific humidity, rain; separate forecast layers"
+  },
+  {
+    "original": "WildfireSpreadTS weather layers; raw version: ERA5-Land, hourly",
+    "corrected": "GRIDMET daily weather and GFS forecasts; hourly ERA5-Land is a separate optional source"
+  },
+  {
+    "original": "about 9 km",
+    "corrected": "about 4.6 km for GRIDMET; about 27.8 km for GFS"
+  },
+  {
+    "original": "Daily size of each fire",
+    "corrected": "Daily count of new detections for each fire"
+  },
+  {
+    "original": "Computed: number of new burning pixels per day",
+    "corrected": "Computed: number of newly detected pixels per day, not total burned area"
+  },
+  {
+    "original": "•Put every layer on the same 375 m grid, cut tiles around each fire (a big fire gets several), and use a weighted loss because most pixels never burn.",
+    "corrected": "•Use the dataset’s aligned grid and verify its georeferencing, cut non-overlapping tiles around each fire (a big fire gets several), and retain negative days. Compute distance and direction features before cutting tiles. Fit preprocessing on training fires only. Start with unweighted loss and uniform pixel sampling; weighted or class-balanced variants need probability calibration checks."
+  },
+  {
+    "original": "Every model does the same job: input: tile, output: probability map, so “modules” can be built in any order.",
+    "corrected": "Spatial models use the same target and scoring mask. T forecasts one count per whole fire and day and needs B1 or P to allocate probabilities; W needs P or another spread simulator. These dependencies constrain the order of work."
+  },
+  {
+    "original": "Tomorrow looks like today.",
+    "corrected": "Tomorrow looks like today. On the new-detection mask this is all zeros; it is a null reference."
+  },
+  {
+    "original": "Guess how many pixels burn tomorrow from the last days.",
+    "corrected": "Guess how many new detections appear tomorrow from the last days, then allocate a whole-fire count with a spatial model."
+  },
+  {
+    "original": "Simulate many possible wind days, average the maps.",
+    "corrected": "Simulate many possible vector-wind trajectories, run a compatible spread simulation, average the maps."
+  },
+  {
+    "original": "Let X be how far the fire edge has travelled toward one pixel. On average it moves at speed R, which depends on fuel, dryness, wind and slope (a simplified Rothermel rule). On top of that it wiggles:",
+    "corrected": "Let X be a one-dimensional effective front displacement toward one pixel. In the basic model its drift R and diffusion σ are constant over the prediction window. A possible extension makes R depend on fuel, moisture, wind and slope using an empirical heuristic, not the full Rothermel rule. On top of that it wiggles:"
+  },
+  {
+    "original": "dX = R dt + σ dW          R = R0[fuel] · e^(−c · dryness) · (1 + wind effect + slope effect)",
+    "corrected": "dX = R dt + σ dW          optional extension: R = R0[fuel] · e^(−c · moisture) · (1 + wind effect + slope effect)"
+  },
+  {
+    "original": "dX: derivative of X.",
+    "corrected": "dX: stochastic increment of X, not an ordinary derivative."
+  },
+  {
+    "original": "P(burn): the chance that the pixel is on fire within 24 hours.",
+    "corrected": "P(burn): the first-arrival probability within 24 hours under this idealized process; not the probability of active fire at exactly 24 hours or of a satellite detection."
+  },
+  {
+    "original": "d: the distance from the pixel to the nearest burning pixel, in metres.",
+    "corrected": "d: the distance from the pixel to the nearest current active-fire detection, in metres. If there is no source, this spread-only model returns zero."
+  },
+  {
+    "original": "e^(−c · dryness): slows the fire down when the fuel is wet. e is Euler's number, and c is the moisture effect coefficient (dryness damper/accelerant in a way). The name \"dryness\" is a bit misleading here as this factor shrinks the speed as moisture rises. In the formulas and fitting code, make sure the variable is the moisture level, so more moisture means a slower fire.",
+    "corrected": "e^(−c · moisture): slows the fire down when the fuel is wet. e is Euler's number, and c is a nonnegative moisture effect coefficient. Moisture must be an explicitly defined measurement or proxy, not silently replaced with dryness, ERC or specific humidity."
+  },
+  {
+    "original": "With σ = 0 you get the plain rule “burns if 24R is bigger than d”; a bigger σ makes it fuzzier (figure, b). Fit R per fuel group and σ by maximum likelihood (scipy.optimize?) and check the speeds against the Global Fire Atlas dataset. ",
+    "corrected": "With σ = 0 you get the plain rule “reaches the pixel if 24R is at least d”; a bigger σ makes it fuzzier (figure, b). Start with one pooled R and σ, fitted on training fires by Bernoulli composite likelihood (scipy.optimize?). Use a numerically stable log-CDF or erfcx form for the exponential-CDF product. Physical-speed comparisons with Global Fire Atlas need matched definitions and independent validation. "
+  },
+  {
+    "original": "Simple version: σ = 0, one R per fuel group.",
+    "corrected": "Simple version: σ = 0, one pooled R. Fuel-specific rates require enough data and valid fuel categories; MODIS cover is only a proxy."
+  },
+  {
+    "original": "For every fire we count the new burning pixels each day. That is a time series y(t). Fires grow in bursts, so we use the logarithm and a simple AR(1) model with one outside input, today’s dryness D(t):",
+    "corrected": "For every fire we count the new detected pixels each day, once across all its tiles. That is a time series y(t). Fires grow in bursts, and zero counts occur, so we use log1p and a pooled regularized AR(1) model with one outside input, today’s defined dryness proxy D(t):"
+  },
+  {
+    "original": "log y(t+1) = a + b · log y(t) + c · D(t) + noise",
+    "corrected": "log(1 + y(t+1)) = a + b · log(1 + y(t)) + c · D(t) + noise"
+  },
+  {
+    "original": "y(t): the number of new burning pixels on day t.",
+    "corrected": "y(t): the number of newly detected pixels on day t, relative to the available earlier event record."
+  },
+  {
+    "original": "log: the natural logarithm. We use it because fires grow in bursts, and the log makes the numbers calmer.",
+    "corrected": "log: the natural logarithm; adding 1 makes zero counts valid. We use it because fires grow in bursts, and the log makes the numbers calmer."
+  },
+  {
+    "original": "D(t): how dry it is on day t. This is the one outside input.",
+    "corrected": "D(t): an explicitly defined dryness proxy available on day t, such as ERC. This is the one outside input, not a direct fuel-moisture measurement."
+  },
+  {
+    "original": "I think it can be fit with statsmodels. The forecast gives a size (“about 250 new pixels”) with a range (figure, d). Then B1 or P picks which pixels: the most likely ones until the count is reached. ",
+    "corrected": "I think it can be fit with statsmodels. Fit across training fires with shrinkage. Transform back with residual smearing or a justified distributional correction, and cap the count by eligible pixels. Then B1 or P allocates the expected whole-fire count by a common log-odds shift, retaining soft probabilities. Top-k is only for a separate hard-map decision, not probability scoring. Prediction ranges need held-out coverage checks (figure, d). "
+  },
+  {
+    "original": "Hourly wind speed wanders but is pulled back toward its average μ. A standard model for this is the Ornstein-Uhlenbeck process: (Basically random walk with drift towards the mean.)",
+    "corrected": "Signed hourly eastward and northward wind components can wander around their means. Model components with the Ornstein-Uhlenbeck process; a Gaussian process on nonnegative speed would allow impossible negative speeds: (Basically random walk with drift towards the mean.)"
+  },
+  {
+    "original": "U: the wind speed right now.",
+    "corrected": "U: one signed wind component right now; use separate eastward and northward components."
+  },
+  {
+    "original": "μ (mu): the average wind speed that the wind keeps returning to.",
+    "corrected": "μ (mu): the average signed wind component that the process keeps returning to."
+  },
+  {
+    "original": "Fit θ, μ and σ_w on the hourly ERA5-Land wind (the time series part), simulate about 200 wind days, run Module P on each and average the maps (figure, e). This is by far the hardest module to implement and understand.",
+    "corrected": "Fit θ, μ and σ_w on separately acquired, aligned hourly training-period wind, using the exact OU transition. Daily WildfireSpreadTS layers cannot identify this hourly process. Simulate vector-wind trajectories and check Monte Carlo convergence. Time-varying drift needs path simulation; a daily-average substitution into Module P is an approximation. The figure’s speed curve is illustrative only (figure, e). This is by far the hardest module to implement and understand."
+  },
+  {
+    "original": "•Scores: AUPRC on new pixels, plus the Brier score (average squared error of the probabilities, lower is better). Leave out low-confidence detections. Error bars: bootstrap over fires (redraw whole fires with replacement), never over pixels.",
+    "corrected": "•Scores: AP on the common new-detection candidate mask, plus the Brier score (average squared error of the probabilities, lower is better). Low-confidence detections were already filtered by the dataset authors; do not invent a confidence layer. Nondetection is not confirmed absence of fire. Error bars: bootstrap over fires (redraw whole fires with replacement), never over pixels. Report no-positive AP as undefined and retain those cases for Brier."
+  },
+  {
+    "original": "Limits: satellite detections are a noisy approximation of the real fire edge, also weather has one value per 9 km while pixels are 375 m, US fires only, Rothermel is approximate. ",
+    "corrected": "Limits: satellite detections are a noisy approximation of the real fire edge, also source weather is much coarser than the nominal 375 m grid, US fires only, and the proposed speed rule is empirical rather than a full Rothermel model. Retrospective product latency, overlapping event extents and observation gaps require further checks before operational use."
+  }
+]
