@@ -71,8 +71,10 @@ def show_maps(maps, issue_day, event, synthetic):
 def comparison(metrics, synthetic):
     st.subheader("Model comparison")
     st.caption("Average precision: higher is better. Brier error: lower is better. All models use the same eligible pixels.")
+    approximate = any(m.get("ap_method", "").startswith("quantized") for m in metrics.values())
+    ap_title = "Average precision (approximate) ↑" if approximate else "Average precision ↑"
     cols = st.columns(2)
-    for col, key, title in zip(cols, ["ap", "brier"], ["Average precision ↑", "Brier error ↓"]):
+    for col, key, title in zip(cols, ["ap", "brier"], [ap_title, "Brier error ↓"]):
         names = list(metrics)
         values = [metrics[n][key] for n in names]
         fig = go.Figure(go.Bar(x=names, y=values, marker_color="#df6847"))
@@ -97,7 +99,11 @@ def main():
     st.markdown("<style>.block-container{max-width:1450px;padding-top:2rem}h1{letter-spacing:-.04em}div[data-testid='stMetric']{background:#f1f4f5;padding:18px;border-radius:12px;color:#182c37}</style>", unsafe_allow_html=True)
     st.sidebar.title("🔥 EMBER")
     st.sidebar.caption("Environmental Model for\nBurn Evaluation and Risk")
-    mode = st.sidebar.radio("Workspace", ["Explore demo", "Predict from observations", "Train & validate", "Help"])
+    local_file = Path(".ember-local.json")
+    local = json.loads(local_file.read_text()) if local_file.exists() else {}
+    model_default = local.get("model_folder", "runs/model")
+    raw_default = local.get("raw_folder", "data/raw")
+    mode = st.sidebar.radio("Workspace", ["Explore demo", "Saved validation", "Predict from observations", "Train & validate", "Help"])
     st.sidebar.divider()
     st.sidebar.caption("Research software · next-day new active-fire detections. Not an operational warning system.")
     st.title("From observations to a clearer picture.")
@@ -114,11 +120,39 @@ def main():
             tiles = [s for s in samples if s.fire_id == event and s.day == day]
             show_maps(event_maps(models, tiles), day, event, True)
             comparison(metrics, True)
+        elif mode == "Saved validation":
+            folder = st.text_input("Completed model run folder", model_default)
+            report_path = Path(folder) / "validation.json"
+            if report_path.exists():
+                result = json.loads(report_path.read_text())
+                st.info("REAL DATA · 2020 validation. Model selection uses these results; 2021 remains untouched.")
+                st.caption(result.get("scope", "Validation dataset"))
+                st.caption(result.get("note", ""))
+                counts = next(iter(result["metrics"].values()))
+                st.caption(f"Evaluated {counts.get('fires', '?')} fire events · {counts.get('pixels', 0):,} eligible pixel-days · {counts.get('positives', 0):,} new detections.")
+                comparison(result["metrics"], result.get("synthetic", False))
+                example = Path(folder) / "validation-example.npz"
+                if example.exists():
+                    with np.load(example, allow_pickle=False) as a:
+                        maps = {k:a[k] for k in ["B0","B1","P","T+B1","Observed next day","Active on issue day"]}
+                        st.caption("Example: first event/day in the validation traversal, selected before scoring.")
+                        show_maps(maps,str(a["issue_day"]),str(a["fire_id"]),False)
+            else:
+                st.info("No completed validation report yet. Training progress appears below when available.")
+                status_path = Path(folder) / "status.json"
+                if status_path.exists():
+                    status = json.loads(status_path.read_text())
+                    st.write("Current stage:", status.get("phase", "unknown"))
+                    if "event" in status:
+                        st.progress(status["event"]/status["events"], text=f"Event {status['event']} of {status['events']} for {status['year']}")
+                    if "error" in status:
+                        st.error(status["error"])
+                st.button("Refresh progress")
         elif mode == "Predict from observations":
             st.warning("Real-input research prediction. A trained model and at least two daily, original 23-band GeoTIFFs are required. Supply only observations available through the issue day.")
             with st.form("forecast_inputs"):
-                model_path = st.text_input("Trained model folder", "runs/model")
-                event_path = st.text_input("Event observations folder", "data/current-event")
+                model_path = st.text_input("Trained model folder", model_default)
+                event_path = st.text_input("Event observations folder", local.get("event_folder", "data/current-event"))
                 trust = st.checkbox("I created or trust this model file", help="Models use Python pickle; loading an untrusted model can execute code.")
                 submit = st.form_submit_button("Generate prediction", type="primary")
             if submit:
@@ -137,7 +171,7 @@ def main():
             st.caption("Paths refer to the machine running this app (your Codespace when launched there). Start with a small, clearly labelled engineering subset; full data needs substantial disk, RAM and time.")
             with st.expander("1 · Prepare extracted GeoTIFFs"):
                 with st.form("prepare"):
-                    raw = st.text_input("Extracted data folder", "data/raw")
+                    raw = st.text_input("Extracted data folder", raw_default)
                     prepared = st.text_input("New, empty prepared-data folder", "data/prepared")
                     prep = st.form_submit_button("Prepare 2018–2020")
                 if prep:
@@ -183,4 +217,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
