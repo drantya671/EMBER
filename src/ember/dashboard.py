@@ -67,10 +67,16 @@ def comparison(metrics, synthetic):
     for col, key, title in zip(cols, ["ap", "brier"], [ap_title, "Brier error ↓"]):
         names = list(metrics)
         values = [metrics[n][key] for n in names]
-        fig = go.Figure(go.Bar(x=names, y=values, marker_color="#df6847"))
-        fig.update_layout(title=title, height=300, margin=dict(l=20, r=20, t=50, b=20))
+        fig = go.Figure(go.Bar(x=names, y=values, marker_color=["#91a49b", "#c65332", "#dba94b", "#277b77"]))
+        intervals = [metrics[n].get("bootstrap", {}).get(key, {}).get("ci95") for n in names]
+        if all(ci is not None for ci in intervals) and all(v is not None for v in values):
+            fig.update_traces(error_y=dict(type="data", symmetric=False,
+                array=[max(0, ci[1] - v) for ci, v in zip(intervals, values)],
+                arrayminus=[max(0, v - ci[0]) for ci, v in zip(intervals, values)], color="#203832"))
+        fig.update_layout(title=title, height=340, margin=dict(l=20, r=20, t=55, b=20),
+                          paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
         col.plotly_chart(fig, use_container_width=True)
-    st.caption("An absent AP bar means there were no positive detections. Confidence intervals and sample counts are included in the downloadable report.")
+    st.caption("An absent AP bar means there were no positive detections. Error bars show 95% whole-fire bootstrap intervals where available; these and sample counts are included in the report.")
     st.download_button("Download evaluation report", json.dumps({"synthetic": synthetic, "metrics": metrics}, indent=2),
                        file_name="ember-evaluation.json", mime="application/json")
 
@@ -86,7 +92,7 @@ def trusted_models(folder, confirmed):
 
 def main():
     st.set_page_config(page_title="EMBER · Fire research", page_icon="🔥", layout="wide")
-    st.markdown("<style>.block-container{max-width:1450px;padding-top:2rem}h1{letter-spacing:-.04em}div[data-testid='stMetric']{background:#f1f4f5;padding:18px;border-radius:12px;color:#182c37}</style>", unsafe_allow_html=True)
+    st.markdown("<style>.block-container{max-width:1450px;padding-top:2rem}h1{letter-spacing:-.04em}div[data-testid='stMetric']{background:#eeebe4;padding:18px;border-radius:12px;color:#203832;border-top:3px solid #c65332}</style>", unsafe_allow_html=True)
     st.sidebar.title("🔥 EMBER")
     st.sidebar.caption("Environmental Model for\nBurn Evaluation and Risk")
     local_file = Path(".ember-local.json")
@@ -96,8 +102,10 @@ def main():
     mode = st.sidebar.radio("Workspace", ["Saved validation", "Predict from observations", "Train & validate", "Help"], key="real_workspace")
     st.sidebar.divider()
     st.sidebar.caption("Research software · next-day new active-fire detections. Not an operational warning system.")
-    st.title("From observations to a clearer picture.")
-    st.write("Explore fire-detection probabilities, compare models, and inspect the evidence behind a forecast.")
+    st.title("Wildfire prediction workspace")
+    st.sidebar.link_button("Dataset on GitHub", "https://github.com/drantya671/EMBER/releases")
+    st.sidebar.link_button("Dataset upload status", "https://github.com/drantya671/EMBER/actions/workflows/publish-dataset.yml")
+    st.sidebar.caption("The trained checkpoint and saved results ship with the app. Full observations are separate release downloads.")
     try:
         if mode == "Saved validation":
             folder = st.text_input("Completed model run folder", model_default)
@@ -111,6 +119,7 @@ def main():
                 st.caption(result.get("note", ""))
                 counts = next(iter(result["metrics"].values()))
                 st.caption(f"Evaluated {counts.get('fires', '?')} fire events · {counts.get('pixels', 0):,} eligible pixel-days · {counts.get('positives', 0):,} new detections.")
+                st.caption("B0 · persistence baseline  |  B1 · logistic model  |  P · stochastic spread  |  T+B1 · growth-adjusted logistic model")
                 comparison(result["metrics"], result.get("synthetic", False))
                 example = Path(folder) / "validation-example.npz"
                 if example.exists():
@@ -198,3 +207,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

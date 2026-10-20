@@ -1,9 +1,11 @@
 [theme]
-primaryColor = "#df6847"
-backgroundColor = "#fcfcfa"
-secondaryBackgroundColor = "#edf1f2"
-textColor = "#182c37"
+base = "light"
+primaryColor = "#c65332"
+backgroundColor = "#faf8f4"
+secondaryBackgroundColor = "#eeebe4"
+textColor = "#203832"
 font = "sans serif"
 
 [server]
-headless = true
+address = "127.0.0.1"
+
