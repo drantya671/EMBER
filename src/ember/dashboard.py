@@ -37,20 +37,34 @@ def show_maps(maps, issue_day, event, synthetic):
     target = (date.fromisoformat(issue_day) + timedelta(days=1)).isoformat()
     st.caption(f"Event: {event} · Observations through {issue_day} · Predicting {target}")
     model = st.selectbox("Prediction model", ["B1", "P", "T+B1", "B0"])
-    threshold = st.slider("Highlight threshold", 0.0, 1.0, 0.5, 0.00001, format="%.5f",
-                          help="A display filter, not a calibrated safety or evacuation threshold.")
     grid = maps[model]
     valid = np.isfinite(grid)
+    maximum = float(grid[valid].max()) if valid.any() else 0.0
+    if maximum > 0:
+        threshold = st.slider("Highlight threshold", min_value=0.0, max_value=maximum,
+                              value=maximum / 2, step=maximum / 1000, format="%.8g",
+                              key=f"threshold-{event}-{issue_day}-{model}-{maximum:.12g}",
+                              help="Range follows this map's maximum probability. Display filter only; not a safety threshold.")
+        st.caption(f"Highlighting positive probabilities at least {threshold:.6g} ({threshold * 100:.6g}%). Slider maximum: {maximum:.6g}.")
+    else:
+        threshold = 0.0
+        st.caption("Threshold unavailable: this map has no positive probabilities.")
+    highlighted = valid & (grid > 0) & (grid >= threshold)
     a, b, c = st.columns(3)
     a.metric("Eligible pixels", f"{valid.sum():,}")
     b.metric("Expected new detections", f"{np.nansum(grid):,.1f}")
-    c.metric("Pixels above threshold", f"{np.sum(valid & (grid >= threshold)):,}")
+    c.metric("Pixels above threshold", f"{highlighted.sum():,}")
     st.caption("Expected detections = sum of model probabilities, not burned area. Grey cells are excluded or unavailable.")
     contrast = st.radio("Probability colour scale", ["Reveal low probabilities", "Fixed 0–1"], horizontal=True)
     if valid.any():
         st.caption(f"Actual probability range: {grid[valid].min():.6g} to {grid[valid].max():.6g}. Colour scaling changes display only, not predictions.")
         if np.max(grid[valid]) == 0:
-            st.info("All eligible probabilities are zero. This is expected for the B0 baseline, and can also occur when a model predicts no spread.")
+            if model == "P" and not np.any(maps["Active on issue day"] == 1):
+                st.info("P predicts zero everywhere because this issue day has no active fire detections. P spreads from an existing active source; it cannot predict a new ignition. The map is displaying the model output correctly.")
+            elif model == "B0":
+                st.info("B0 predicts zero for every previously undetected pixel by definition. Its uniform map is expected.")
+            else:
+                st.info("All eligible probabilities are zero for this model and day; the map is not missing.")
         elif not np.any(grid[valid] >= threshold):
             st.info("No pixels reach the selected threshold. Lower it to highlight smaller probabilities; a uniform highlight is not a missing map.")
     else:
@@ -61,7 +75,7 @@ def show_maps(maps, issue_day, event, synthetic):
     with right:
         layer = st.selectbox("Compare with", ["Threshold highlight", "Active on issue day"] +
                              (["Observed next day"] if "Observed next day" in maps else []))
-        other = np.where(valid, (grid >= threshold).astype(float), np.nan) if layer == "Threshold highlight" else maps[layer]
+        other = np.where(valid, highlighted.astype(float), np.nan) if layer == "Threshold highlight" else maps[layer]
         figure = heatmap(other, layer)
         figure.data[0].colorbar.title.text = "0 = no / 1 = yes"
         st.plotly_chart(figure, use_container_width=True)
@@ -78,11 +92,15 @@ def comparison(metrics, synthetic):
     st.caption("Average precision: higher is better. Brier error: lower is better. All models use the same eligible pixels.")
     approximate = any(m.get("ap_method", "").startswith("quantized") for m in metrics.values())
     ap_title = "Average precision (approximate) ↑" if approximate else "Average precision ↑"
+    counts = next(iter(metrics.values()))
+    prevalence = counts.get("prevalence")
+    if prevalence is not None:
+        st.info(f"New detections occur in {prevalence:.3%} of eligible pixel-days. A constant-score baseline has AP {prevalence:.6g}. AP summarises precision across recall levels; it is not accuracy or precision at the map's highlight threshold.")
     cols = st.columns(2)
     for col, key, title in zip(cols, ["ap", "brier"], [ap_title, "Brier error ↓"]):
         names = list(metrics)
         values = [metrics[n][key] for n in names]
-        fig = go.Figure(go.Bar(x=names, y=values, marker_color=["#91a49b", "#c65332", "#dba94b", "#277b77"]))
+        fig = go.Figure(go.Bar(x=names, y=values, text=["N/A" if v is None else f"{v:.5g}" for v in values], textposition="outside", cliponaxis=False, hovertemplate="%{x}<br>Value %{y:.6g}<extra></extra>", marker_color=["#91a49b", "#c65332", "#dba94b", "#277b77"]))
         intervals = [metrics[n].get("bootstrap", {}).get(key, {}).get("ci95") for n in names]
         if all(ci is not None for ci in intervals) and all(v is not None for v in values):
             fig.update_traces(error_y=dict(type="data", symmetric=False,
