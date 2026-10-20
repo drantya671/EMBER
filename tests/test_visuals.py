@@ -46,7 +46,11 @@ def test_app_real_default_and_prediction_error():
     assert any("REAL DATA" in info.value for info in app.info)
     assert len(app.metric) == 3
     app.selectbox[0].select("P").run()
-    app.slider[0].set_value(0.25).run()
+    assert not app.slider  # P has no active source in the saved example.
+    assert any("no active fire detections" in info.value for info in app.info)
+    app.selectbox[0].select("B1").run()
+    assert 0 < app.slider[0].max < .001
+    app.slider[0].set_value(app.slider[0].max / 4).run()
     assert not app.exception
     app.sidebar.radio[0].set_value("Predict from observations").run()
     app.button[0].click().run()

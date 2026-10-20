@@ -36,3 +36,11 @@ Choose **Predict from observations**. Leave the included model path or select yo
 Confirm the trusted model and click **Generate prediction**. Select B1, P, T+B1, or B0. **Reveal low probabilities** changes only the colour range, never the probabilities; use **Fixed 0–1** for an absolute common scale. The threshold is a display filter. If all probabilities are below 0.5, a 0.5 highlight correctly shows no selected pixels. Grey cells are excluded. Prediction has no observed future layer because tomorrow's observations were not supplied as targets. Results are research estimates of new detections, not burned area or operational warnings.
 
 
+## Why the map or scores can look small
+
+The included full-year validation has 315,687 positives among 322,250,010 eligible pixel-days (about 0.098%). B0's AP is 0.0009796, not zero: all its scores tie, so AP equals the positive prevalence. B1 AP is about 0.06034, P 0.11358, and T+B1 0.07613. These exceed that baseline, but do not establish operational usefulness or good calibration. AP is a precision-recall ranking summary, not classification accuracy or precision at a selected threshold.
+
+The fixed saved example is the first validation day, selected before scoring. It has no active sources and no observed new detections the following day. P cannot generate new ignitions and therefore returns zero across this example. Use real observations from an event/day with active detections to inspect a spread forecast; do not invent probabilities to colour an empty-source map.
+
+The highlight slider automatically spans zero to the selected map's maximum and starts halfway up that range. Its values are actual probabilities; the nearby caption also shows percentages. Switching model or event resets the relevant range. Zero-only maps have no threshold slider, and zero-probability pixels are never highlighted. This display choice does not change the model, validation scores or probabilities.
+
