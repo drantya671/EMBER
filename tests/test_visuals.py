@@ -35,14 +35,17 @@ def test_forecast_never_exposes_dummy_future_labels(visual_case):
     assert "Observed next day" not in event_maps(models, tiles, observed=False)
 
 
-def test_app_demo_and_prediction_error():
+def test_app_real_default_and_prediction_error():
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest
     from pathlib import Path
     app = AppTest.from_file(str(Path(__file__).parents[1] / "app.py"), default_timeout=60).run()
     assert not app.exception
+    assert app.sidebar.radio[0].value == "Saved validation"
+    assert "Explore demo" not in app.sidebar.radio[0].options
+    assert any("REAL DATA" in info.value for info in app.info)
     assert len(app.metric) == 3
-    app.selectbox[1].select("P").run()
+    app.selectbox[0].select("P").run()
     app.slider[0].set_value(0.25).run()
     assert not app.exception
     app.sidebar.radio[0].set_value("Predict from observations").run()

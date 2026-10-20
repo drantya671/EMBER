@@ -1,0 +1,6 @@
+# Python 3.12 recommended; versions used for the published trained model.
+-e .[geo,app]
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.6.1
+rasterio==1.4.4

@@ -1,0 +1,112 @@
+{
+  "synthetic": false,
+  "split": "validation",
+  "scope": "all 2020 events and eligible consecutive-day pixels",
+  "metrics": {
+    "B0": {
+      "ap": 0.0009796337942704796,
+      "brier": 0.0009796337942704796,
+      "prevalence": 0.0009796337942704796,
+      "pixels": 322250010,
+      "positives": 315687,
+      "fires": 201,
+      "ap_method": "quantized_log_odds_65536_bins",
+      "brier_method": "exact",
+      "bootstrap": {
+        "ap": {
+          "valid_replicates": 200,
+          "ci95": [
+            0.0007373972074257374,
+            0.0012494243765095994
+          ]
+        },
+        "brier": {
+          "valid_replicates": 200,
+          "ci95": [
+            0.0007373972074257374,
+            0.0012494243765095994
+          ]
+        }
+      }
+    },
+    "B1": {
+      "ap": 0.060339075039513634,
+      "brier": 0.0009529938501236275,
+      "prevalence": 0.0009796337942704796,
+      "pixels": 322250010,
+      "positives": 315687,
+      "fires": 201,
+      "ap_method": "quantized_log_odds_65536_bins",
+      "brier_method": "exact",
+      "bootstrap": {
+        "ap": {
+          "valid_replicates": 200,
+          "ci95": [
+            0.043230173658688135,
+            0.07784737536295151
+          ]
+        },
+        "brier": {
+          "valid_replicates": 200,
+          "ci95": [
+            0.0007198006362120645,
+            0.0012165457982973155
+          ]
+        }
+      }
+    },
+    "P": {
+      "ap": 0.11357784946925419,
+      "brier": 0.0011960758414318628,
+      "prevalence": 0.0009796337942704796,
+      "pixels": 322250010,
+      "positives": 315687,
+      "fires": 201,
+      "ap_method": "quantized_log_odds_65536_bins",
+      "brier_method": "exact",
+      "bootstrap": {
+        "ap": {
+          "valid_replicates": 200,
+          "ci95": [
+            0.09088266142449723,
+            0.14507159048636045
+          ]
+        },
+        "brier": {
+          "valid_replicates": 200,
+          "ci95": [
+            0.0009732442317580913,
+            0.0014621266980303655
+          ]
+        }
+      }
+    },
+    "T+B1": {
+      "ap": 0.07612738904812852,
+      "brier": 0.0009363144562511002,
+      "prevalence": 0.0009796337942704796,
+      "pixels": 322250010,
+      "positives": 315687,
+      "fires": 201,
+      "ap_method": "quantized_log_odds_65536_bins",
+      "brier_method": "exact",
+      "bootstrap": {
+        "ap": {
+          "valid_replicates": 200,
+          "ci95": [
+            0.06124846006033599,
+            0.09264679418680016
+          ]
+        },
+        "brier": {
+          "valid_replicates": 200,
+          "ci95": [
+            0.0007108554314154791,
+            0.0011914710588724951
+          ]
+        }
+      }
+    }
+  },
+  "note": "AP uses fixed log-odds bins, not exact unrounded ranking. Brier scores and counts are exact. Confidence intervals resample whole fires. No 2021 evaluation performed."
+}

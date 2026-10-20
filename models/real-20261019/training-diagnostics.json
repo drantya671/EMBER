@@ -1,0 +1,8 @@
+{
+  "training_pixels": 1000000,
+  "P_rate_metres_per_hour": 0.03457745919312248,
+  "growth_training_transitions": 4945,
+  "P_sigma_metres_per_sqrt_hour": 204.59556424468892,
+  "training_events": 250,
+  "logistic_iterations": 14
+}
