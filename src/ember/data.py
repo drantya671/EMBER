@@ -127,8 +127,8 @@ def samples_from_frames(fire_id, year, dates, frames, pixel_size=(375., 375.), t
     last_day = None
     for day, frame in zip(dates, frames, strict=True):
         current_day = date.fromisoformat(day)
-        if current_day.year != year:
-            raise ValueError("Cross-year events require explicit grouping; quarantine this event")
+        if current_day.year > year:
+            raise ValueError("Event extends into a later split year; quarantine this event")
         if last_day is not None and current_day <= last_day:
             raise ValueError("Dates must be unique and strictly increasing")
         frame = np.asarray(frame)
@@ -144,7 +144,9 @@ def samples_from_frames(fire_id, year, dates, frames, pixel_size=(375., 375.), t
         if active.shape != seen.shape:
             raise ValueError("Event grid changed between days")
         growth = int((active & ~seen).sum())
-        if previous is not None and current_day - last_day == timedelta(days=1):
+        # Some original 2018 events include December 2017 context. Preserve that
+        # history for the candidate mask, but never emit pre-split issue dates.
+        if previous is not None and last_day.year == year and current_day - last_day == timedelta(days=1):
             prev_frame, prev_active, prev_seen, prev_growth = previous
             target = active & ~prev_seen
             eligible = ~prev_seen

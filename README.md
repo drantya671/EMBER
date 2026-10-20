@@ -68,6 +68,8 @@ Training uses a bounded, uniform pixel reservoir, not class-balanced sampling. I
 
 ## Final test protocol
 
+For the complete downloaded archive on a memory-limited computer, use the [real-data run guide](docs/REAL_DATA_RUN.md). It streams raw observations, saves a resumable model checkpoint, and evaluates the complete 2020 year with exact Brier scores and explicitly approximate, binned AP. Open **Saved validation** in the app to inspect the saved results and maps.
+
 Inspect 2020 results and choose the model **before** unlocking 2021:
 
 ```bash
