@@ -71,14 +71,14 @@ def show_maps(maps, issue_day, event, synthetic):
         st.info("No eligible pixels are available in this frame.")
     left, right = st.columns(2)
     with left:
-        st.plotly_chart(heatmap(grid, f"{model} · probability", contrast == "Reveal low probabilities"), use_container_width=True)
+        st.plotly_chart(heatmap(grid, f"{model} · probability", contrast == "Reveal low probabilities"), width="stretch")
     with right:
         layer = st.selectbox("Compare with", ["Threshold highlight", "Active on issue day"] +
                              (["Observed next day"] if "Observed next day" in maps else []))
         other = np.where(valid, highlighted.astype(float), np.nan) if layer == "Threshold highlight" else maps[layer]
         figure = heatmap(other, layer)
         figure.data[0].colorbar.title.text = "0 = no / 1 = yes"
-        st.plotly_chart(figure, use_container_width=True)
+        st.plotly_chart(figure, width="stretch")
     st.caption("Maps use the input pixel grid, not street-map coordinates. Observed next-day detections are shown only for retrospective evaluation.")
     data = BytesIO()
     np.savez_compressed(data, **maps, issue_day=issue_day, target_day=target,
@@ -108,7 +108,7 @@ def comparison(metrics, synthetic):
                 arrayminus=[max(0, v - ci[0]) for ci, v in zip(intervals, values)], color="#203832"))
         fig.update_layout(title=title, height=340, margin=dict(l=20, r=20, t=55, b=20),
                           paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-        col.plotly_chart(fig, use_container_width=True)
+        col.plotly_chart(fig, width="stretch")
     st.caption("An absent AP bar means there were no positive detections. Error bars show 95% whole-fire bootstrap intervals where available; these and sample counts are included in the report.")
     st.download_button("Download evaluation report", json.dumps({"synthetic": synthetic, "metrics": metrics}, indent=2),
                        file_name="ember-evaluation.json", mime="application/json")
