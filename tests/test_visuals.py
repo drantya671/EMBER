@@ -88,3 +88,32 @@ def test_app_prediction_with_geotiffs(tmp_path, visual_case):
     assert len(app.metric) == 3
     assert "Observed next day" not in app.selectbox[1].options
     assert any("2020-07-03" in c.value for c in app.caption)
+
+
+def test_heatmap_preserves_bounds_and_low_probabilities():
+    from ember.dashboard import heatmap
+    grid = np.array([[0., .0002, np.nan], [.001, .002, 0.]])
+    for contrast in [False, True]:
+        fig = heatmap(grid, 'test', contrast=contrast)
+        assert tuple(fig.layout.xaxis.range) == (-.5, 2.5)
+        assert tuple(fig.layout.yaxis.range) == (1.5, -.5)
+        assert fig.layout.yaxis.constrain == 'domain'
+        assert fig.data[0].zmax == (.002 if contrast else 1)
+        np.testing.assert_equal(fig.data[0].z, grid)
+    assert heatmap(np.zeros((2, 3)), 'B0', True).data[0].zmax == 1
+
+
+def test_uploaded_observations_validate_names(tmp_path):
+    from ember.dashboard import save_observation_uploads
+    from io import BytesIO
+    def upload(name):
+        f = BytesIO(b'example'); f.name = name; return f
+    with pytest.raises(ValueError, match='at least two'):
+        save_observation_uploads([upload('2020-01-01.tif')], tmp_path)
+    with pytest.raises(ValueError):
+        save_observation_uploads([upload('../2020-01-01.tif'), upload('2020-01-02.tif')], tmp_path)
+    with pytest.raises(ValueError, match='unique'):
+        save_observation_uploads([upload('2020-01-01.tif'), upload('2020-01-01.tif')], tmp_path)
+    save_observation_uploads([upload('2020-01-01.tif'), upload('2020-01-02.tif')], tmp_path)
+    assert len(list(tmp_path.glob('*.tif'))) == 2
+

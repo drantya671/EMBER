@@ -3,6 +3,7 @@ from datetime import date, timedelta, datetime
 from io import BytesIO
 from pathlib import Path
 import json
+import tempfile
 
 import numpy as np
 import plotly.graph_objects as go
@@ -13,16 +14,21 @@ from ember.pipeline import fit, run_evaluation, save_models, load_models
 from ember.visuals import event_maps
 
 
-def heatmap(grid, title):
+def heatmap(grid, title, contrast=False):
+    finite = grid[np.isfinite(grid)]
+    maximum = float(finite.max()) if finite.size else 0.0
+    upper = maximum if contrast and maximum > 0 else 1.0
     fig = go.Figure(go.Heatmap(
-        z=grid, zmin=0, zmax=1,
+        z=grid, zmin=0, zmax=upper,
         colorscale=[[0, "#182c37"], [.15, "#387e86"], [.45, "#e6b65c"], [1, "#f25435"]],
-        colorbar={"title": "Probability"}, hoverongaps=False,
-        hovertemplate="Column %{x}<br>Row %{y}<br>Value %{z:.3f}<extra></extra>"))
+        colorbar={"title": "Probability", "tickformat": ".2g"}, hoverongaps=False,
+        hovertemplate="Column %{x}<br>Row %{y}<br>Value %{z:.6g}<extra></extra>"))
     fig.update_layout(title=title, height=480, margin=dict(l=20, r=20, t=55, b=25),
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#edf0f2")
-    fig.update_yaxes(autorange="reversed", scaleanchor="x", title="Pixel row")
-    fig.update_xaxes(title="Pixel column")
+    height, width = grid.shape
+    fig.update_yaxes(range=[height - .5, -.5], autorange=False, scaleanchor="x",
+                     constrain="domain", title="Pixel row")
+    fig.update_xaxes(range=[-.5, width - .5], autorange=False, constrain="domain", title="Pixel column")
     return fig
 
 
@@ -31,7 +37,7 @@ def show_maps(maps, issue_day, event, synthetic):
     target = (date.fromisoformat(issue_day) + timedelta(days=1)).isoformat()
     st.caption(f"Event: {event} · Observations through {issue_day} · Predicting {target}")
     model = st.selectbox("Prediction model", ["B1", "P", "T+B1", "B0"])
-    threshold = st.slider("Highlight threshold", 0.0, 1.0, 0.5, 0.01,
+    threshold = st.slider("Highlight threshold", 0.0, 1.0, 0.5, 0.00001, format="%.5f",
                           help="A display filter, not a calibrated safety or evacuation threshold.")
     grid = maps[model]
     valid = np.isfinite(grid)
@@ -40,9 +46,18 @@ def show_maps(maps, issue_day, event, synthetic):
     b.metric("Expected new detections", f"{np.nansum(grid):,.1f}")
     c.metric("Pixels above threshold", f"{np.sum(valid & (grid >= threshold)):,}")
     st.caption("Expected detections = sum of model probabilities, not burned area. Grey cells are excluded or unavailable.")
+    contrast = st.radio("Probability colour scale", ["Reveal low probabilities", "Fixed 0–1"], horizontal=True)
+    if valid.any():
+        st.caption(f"Actual probability range: {grid[valid].min():.6g} to {grid[valid].max():.6g}. Colour scaling changes display only, not predictions.")
+        if np.max(grid[valid]) == 0:
+            st.info("All eligible probabilities are zero. This is expected for the B0 baseline, and can also occur when a model predicts no spread.")
+        elif not np.any(grid[valid] >= threshold):
+            st.info("No pixels reach the selected threshold. Lower it to highlight smaller probabilities; a uniform highlight is not a missing map.")
+    else:
+        st.info("No eligible pixels are available in this frame.")
     left, right = st.columns(2)
     with left:
-        st.plotly_chart(heatmap(grid, f"{model} · probability"), use_container_width=True)
+        st.plotly_chart(heatmap(grid, f"{model} · probability", contrast == "Reveal low probabilities"), use_container_width=True)
     with right:
         layer = st.selectbox("Compare with", ["Threshold highlight", "Active on issue day"] +
                              (["Observed next day"] if "Observed next day" in maps else []))
@@ -88,6 +103,26 @@ def trusted_models(folder, confirmed):
     if models.get("schema") != 1 or tuple(models.get("features", ())) != FEATURE_NAMES:
         raise ValueError("This model is incompatible with the current input schema.")
     return models
+
+
+def save_observation_uploads(uploads, directory):
+    """Accept only unique original daily filenames; never use uploaded paths."""
+    if len(uploads) < 2:
+        raise ValueError("Upload at least two daily GeoTIFFs from the same event.")
+    names = set()
+    for upload in uploads:
+        name = upload.name
+        if Path(name).name != name or "/" in name or "\\" in name or not name.endswith(".tif"):
+            raise ValueError("Use original YYYY-MM-DD.tif filenames without folder paths.")
+        try:
+            day = date.fromisoformat(name[:-4])
+        except ValueError as exc:
+            raise ValueError("Use original YYYY-MM-DD.tif filenames.") from exc
+        if day.isoformat() + ".tif" != name or name in names:
+            raise ValueError("Use one unique YYYY-MM-DD.tif file per day from the same event.")
+        names.add(name)
+    for upload in uploads:
+        (directory / upload.name).write_bytes(upload.getvalue())
 
 
 def main():
@@ -140,6 +175,9 @@ def main():
                 st.button("Refresh progress")
         elif mode == "Predict from observations":
             st.warning("Real-input research prediction. A trained model and at least two daily, original 23-band GeoTIFFs are required. Supply only observations available through the issue day.")
+            uploads = st.file_uploader("Or upload daily observations from your computer", type=["tif"], accept_multiple_files=True,
+                                       help="Original YYYY-MM-DD.tif files from ONE event, all available history through the issue day. Uploads take precedence over the folder below.")
+            st.caption("In Codespaces, folder paths refer to the remote Codespace. Files on your Windows computer must be uploaded or copied there first. Include at least two days and all available earlier event history.")
             with st.form("forecast_inputs"):
                 model_path = st.text_input("Trained model folder", model_default)
                 event_path = st.text_input("Event observations folder", local.get("event_folder", "data/raw/2020/fire_23654679"))
@@ -149,7 +187,18 @@ def main():
                 st.session_state.pop("forecast", None)
                 with st.spinner("Reading observations and predicting…"):
                     models = trusted_models(model_path, trust)
-                    tiles = list(forecast_samples(Path(event_path).expanduser()))
+                    if uploads:
+                        with tempfile.TemporaryDirectory(prefix="ember-observations-") as temporary:
+                            event_dir = Path(temporary) / "uploaded-event"
+                            event_dir.mkdir()
+                            save_observation_uploads(uploads, event_dir)
+                            tiles = list(forecast_samples(event_dir))
+                        event_path = "Uploaded observations (" + str(len(uploads)) + " daily files)"
+                    else:
+                        event_dir = Path(event_path).expanduser()
+                        if not event_dir.is_dir() or len(list(event_dir.glob("*.tif"))) < 2:
+                            raise ValueError(f"Found fewer than two daily .tif files in {event_dir.resolve()}. Upload original daily files above, or copy the event folder to this machine. A Git clone includes the model, not raw observations.")
+                        tiles = list(forecast_samples(event_dir))
                     maps = event_maps(models, tiles, observed=False)
                     st.session_state.forecast = (maps, tiles[0].day, tiles[0].fire_id, model_path, event_path)
             if "forecast" in st.session_state:
@@ -157,6 +206,8 @@ def main():
                 st.caption(f"Displayed run: model {source_model} · observations {source_event}. Submit again to apply changed paths.")
                 show_maps(maps, day, event, False)
         elif mode == "Train & validate":
+            with st.expander("How training and validation work", expanded=True):
+                st.markdown((Path(__file__).resolve().parents[2] / "docs/APP_GUIDE.md").read_text(encoding="utf-8"))
             st.info("Use original WildfireSpreadTS data: 2018/2019 for training and 2020 for validation. The protected 2021 final test remains in the CLI workflow.")
             st.caption("Paths refer to the machine running this app (your Codespace when launched there). Start with a small, clearly labelled engineering subset; full data needs substantial disk, RAM and time.")
             with st.expander("1 · Prepare extracted GeoTIFFs"):
@@ -199,7 +250,7 @@ def main():
             st.write("B1 learns from environmental features. P models an effective stochastic front. T+B1 adjusts B1 probabilities using predicted whole-event growth. B0 is the all-zero reference for previously undetected pixels.")
             st.write("Grey pixels are outside the candidate mask. A probability is a model estimate, not certainty. New detections are not the same thing as newly burned area. These models have not been validated for public safety decisions.")
             st.subheader("Why isn't .venv on GitHub?")
-            st.write("It is a disposable installation of Python packages with machine-specific paths. Commit code and pyproject.toml; recreate .venv on each machine. Keep data, generated runs, and model artifacts out of ordinary Git commits.")
+            st.write("It is a disposable installation of Python packages with machine-specific paths. Commit code and pyproject.toml; recreate .venv on each machine. The included trained checkpoint is tracked in models/. Keep large raw data and newly generated runs outside ordinary Git commits.")
     except (ValueError, OSError, KeyError, ImportError) as exc:
         st.error(f"Could not complete this step: {exc}")
         st.caption("Check the folder paths, installed geo dependencies, and original data format. Previously saved runs are preserved.")
