@@ -152,7 +152,7 @@ def main():
     local = json.loads(local_file.read_text()) if local_file.exists() else {}
     model_default = local.get("model_folder", "models/real-20261019")
     raw_default = local.get("raw_folder", "data/raw")
-    mode = st.sidebar.radio("Workspace", ["Saved validation", "Predict from observations", "Train & validate", "Help"], key="real_workspace")
+    mode = st.sidebar.radio("Workspace", ["Saved validation", "Explore observations", "Predict from observations", "Train & validate", "Help"], key="real_workspace")
     st.sidebar.divider()
     st.sidebar.caption("Research software · next-day new active-fire detections. Not an operational warning system.")
     st.title("Wildfire prediction workspace")
@@ -191,6 +191,9 @@ def main():
                     if "error" in status:
                         st.error(status["error"])
                 st.button("Refresh progress")
+        elif mode == "Explore observations":
+            from ember.observations import explore_observations
+            explore_observations()
         elif mode == "Predict from observations":
             st.warning("Real-input research prediction. A trained model and at least two daily, original 23-band GeoTIFFs are required. Supply only observations available through the issue day.")
             uploads = st.file_uploader("Or upload daily observations from your computer", type=["tif"], accept_multiple_files=True,
