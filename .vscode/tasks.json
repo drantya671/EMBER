@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "EMBER: set up and launch",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "scripts/start_app.py"
+      ],
+      "windows": {
+        "command": "py",
+        "args": [
+          "-3.12",
+          "scripts/start_app.py"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}
+

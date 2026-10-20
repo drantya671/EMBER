@@ -1,7 +1,35 @@
 {
   "version": "0.2.0",
   "configurations": [
-    {"name": "EMBER visual application", "type": "debugpy", "request": "launch", "module": "streamlit", "args": ["run", "app.py", "--server.port", "8501"], "console": "integratedTerminal"},
-    {"name": "EMBER synthetic demo", "type": "debugpy", "request": "launch", "module": "ember", "args": ["demo", "--out", "runs/demo"], "console": "integratedTerminal"}
+    {
+      "name": "EMBER visual application",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "streamlit",
+      "args": [
+        "run",
+        "app.py",
+        "--server.port",
+        "8501"
+      ],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src"
+      }
+    },
+    {
+      "name": "EMBER synthetic demo",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "ember",
+      "args": [
+        "demo",
+        "--out",
+        "runs/demo"
+      ],
+      "console": "integratedTerminal"
+    }
   ]
 }
+

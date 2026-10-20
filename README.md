@@ -9,7 +9,11 @@ Implemented: B0 persistence under the new-detection mask, B1 logistic regression
 
 ### Visual application
 
-After creating your environment, install the application extras and start it:
+**Windows quick start (Python 3.12 installed):** clone this repository using VS Code's **Git: Clone**, open the EMBER folder, then choose **Terminal → Run Task → EMBER: set up and launch**. The task creates `.venv`, installs the matching dependencies once, and opens the app at http://localhost:8501. Keep its terminal running. No retraining or full dataset download is required to explore the included real results.
+
+You can also run `py -3.12 scripts/start_app.py` in the VS Code terminal. Later launches reuse the environment. For F5, select `.venv` with **Python: Select Interpreter**, then choose **EMBER visual application**.
+
+Manual setup after creating your environment:
 
 ```bash
 python -m pip install -r requirements-real.txt
@@ -36,9 +40,9 @@ python -m pytest -q
 python -m ember demo --out runs/demo
 ```
 
-With uv installed, `uv sync --extra dev --extra geo` and `uv run ember demo` are also supported. On Windows activate with `.venv\Scripts\Activate.ps1` and select that interpreter in VS Code; the checked-in interpreter setting targets Linux Codespaces.
+With uv installed, `uv sync --extra dev --extra geo` and `uv run ember demo` are also supported. On Windows activate with `.venv\Scripts\Activate.ps1` and select that interpreter in VS Code; the checked-in interpreter setting targets the local `.venv` folder on either platform.
 
-The demo generates synthetic fire sequences, trains on synthetic 2018/2019 events, and evaluates synthetic 2020 events. It writes `metrics.json` and per-tile probability maps in `runs/demo/predictions/`. These scores test software behavior and are **not evidence of real wildfire skill**. The VS Code launch configuration runs this same demo after dependencies are installed.
+The demo generates synthetic fire sequences, trains on synthetic 2018/2019 events, and evaluates synthetic 2020 events. It writes `metrics.json` and per-tile probability maps in `runs/demo/predictions/`. These scores test software behavior and are **not evidence of real wildfire skill**. The separately named **EMBER synthetic demo** launch configuration is only a software test; the default launch opens the real-data application.
 
 ## Real data workflow
 
@@ -108,3 +112,4 @@ See [the corrected project text](docs/PROJECT_IDEA_CORRECTED.md) and [technical 
 - Gerard, Zhao and Sullivan (2023), [WildfireSpreadTS paper](https://papers.neurips.cc/paper_files/paper/2023/file/ebd545176bdaa9cd5d45954947bd74b7-Paper-Datasets_and_Benchmarks.pdf).
 - [Dataset release and documentation](https://zenodo.org/records/8006177).
 - [Upstream loader and raw-band mapping](https://github.com/SebastianGer/WildfireSpreadTS/blob/main/src/dataloader/FireSpreadDataset.py). EMBER uses its own reader and does not reuse the upstream sine-only angular encoding.
+
