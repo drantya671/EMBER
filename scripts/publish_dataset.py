@@ -29,6 +29,37 @@ scripts/extract_real_data.py. A normal Git clone does not download release asset
 """
 
 
+def download_part(path, offset, size, digest):
+    """Retry bounded HTTP ranges; never accept an ignored or shifted range."""
+    for attempt in range(5):
+        try:
+            request = Request(SOURCE, headers={
+                "User-Agent": "EMBER-research-dataset-mirror",
+                "Range": f"bytes={offset}-{offset + size - 1}",
+                "Accept-Encoding": "identity",
+            })
+            with urlopen(request, timeout=180) as response, path.open("wb") as output:
+                expected = f"bytes {offset}-{offset + size - 1}/{SIZE}"
+                if response.status != 206 or response.headers.get("Content-Range") != expected:
+                    raise ValueError("Source did not honor the exact byte range")
+                h, written = hashlib.sha256(), 0
+                while written < size:
+                    block = response.read(min(8 * 1024 * 1024, size - written))
+                    if not block:
+                        raise OSError("Source connection ended early")
+                    output.write(block)
+                    h.update(block)
+                    written += len(block)
+                if response.read(1) or h.hexdigest() != digest:
+                    raise ValueError("Source part checksum or length mismatch")
+            return
+        except (OSError, http.client.HTTPException):
+            if attempt == 4:
+                raise
+            print(f"Retrying {path.name} after interrupted download", flush=True)
+            time.sleep(10 * (attempt + 1))
+
+
 def main():
     repo = os.environ["GITHUB_REPOSITORY"]
     if repo != "drantya671/EMBER":
@@ -86,35 +117,25 @@ def main():
             finally:
                 connection.close()
 
-    manifest = dict(source=SOURCE, source_doi="10.5281/zenodo.8006177", license="CC-BY-4.0",
-                    archive="WildfireSpreadTS.zip", bytes=SIZE, md5=MD5, parts=[])
-    md5, sha = hashlib.md5(), hashlib.sha256()
-    received = 0
+    manifest = json.loads(Path(__file__).with_name("dataset-checksums.json").read_text())
+    if manifest["bytes"] != SIZE or manifest["md5"] != MD5 or sum(p["bytes"] for p in manifest["parts"]) != SIZE:
+        raise ValueError("Unexpected source manifest")
+    assets = {a["name"]: a for a in api(f"releases/{release_id}/assets?per_page=100")}
+    offset = 0
     with tempfile.TemporaryDirectory(prefix="ember-dataset-") as temp:
-        with urlopen(Request(SOURCE, headers={"User-Agent":"EMBER-research-dataset-mirror"}), timeout=180) as source:
-            while received < SIZE:
-                part = Path(temp) / f"WildfireSpreadTS.zip.part{len(manifest['parts'])+1:03d}"
-                part_hash, written = hashlib.sha256(), 0
-                target_size = min(CHUNK, SIZE - received)
-                with part.open("wb") as output:
-                    while written < target_size:
-                        block = source.read(min(8 * 1024 * 1024, target_size - written))
-                        if not block:
-                            raise ValueError("Source archive ended early")
-                        output.write(block)
-                        md5.update(block); sha.update(block); part_hash.update(block)
-                        received += len(block); written += len(block)
-                digest = part_hash.hexdigest()
-                print(f"Downloaded {received}/{SIZE}; uploading {part.name}", flush=True)
-                asset = asset_upload(part, digest)
-                manifest["parts"].append(dict(name=part.name, bytes=written, sha256=digest,
-                                              url=asset["browser_download_url"]))
+        for record in manifest["parts"]:
+            part = Path(temp) / record["name"]
+            existing = assets.get(part.name)
+            if existing and existing.get("digest") == "sha256:" + record["sha256"] and existing["size"] == record["bytes"]:
+                asset = existing
+                print(f"Verified existing {part.name}; skipping download", flush=True)
+            else:
+                download_part(part, offset, record["bytes"], record["sha256"])
+                asset = asset_upload(part, record["sha256"])
                 part.unlink()
-            if source.read(1):
-                raise ValueError("Source archive larger than expected")
-        if md5.hexdigest() != MD5:
-            raise ValueError("Original archive checksum mismatch; release stays draft")
-        manifest["sha256"] = sha.hexdigest()
+                print(f"Uploaded and verified {part.name}", flush=True)
+            record["url"] = asset["browser_download_url"]
+            offset += record["bytes"]
         file = Path(temp)/"dataset-manifest.json"
         file.write_text(json.dumps(manifest, indent=2))
         asset_upload(file, hashlib.sha256(file.read_bytes()).hexdigest())
@@ -128,3 +149,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

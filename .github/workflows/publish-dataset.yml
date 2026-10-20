@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/publish-dataset.yml
       - scripts/publish_dataset.py
+      - scripts/dataset-checksums.json
 permissions:
   contents: write
 concurrency:
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,3 +25,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/publish_dataset.py
+
