@@ -12,17 +12,17 @@ Implemented: B0 persistence under the new-detection mask, B1 logistic regression
 After creating your environment, install the application extras and start it:
 
 ```bash
-python -m pip install -e '.[dev,geo,app]'
+python -m pip install -r requirements-real.txt
 python -m streamlit run app.py
 ```
 
 Open http://localhost:8501 on the same machine. In Codespaces, open port **8501** from the Ports panel and keep its visibility **Private**. You can also select **EMBER visual application** in VS Code's Run and Debug menu and press F5.
 
-The application offers an interactive synthetic demonstration, side-by-side probability maps, model comparison charts, downloads, real-data preparation/training/validation, and predictions using a trusted trained model and an event folder. Paths in the interface refer to the machine running it. The interface is a single-user research tool; do not expose it as an unauthenticated public service.
+The application opens on **real 2020 validation results** and includes the actual trained model under `models/real-20261019`. It offers side-by-side probability maps, model comparison charts, downloads, real-data preparation/training/validation, and predictions using that model and an event folder. No synthetic demonstration is shown in the application. Paths in the interface refer to the machine running it. The interface is a single-user research tool; do not expose it as an unauthenticated public service.
 
-The demo requires no dataset. Real training requires the original dataset; inference with an already trained model needs only the relevant event observations. Maps show pixel coordinates, not geographic basemap overlays. Synthetic scores do not establish real-world performance.
+Viewing the included results requires no dataset download. Real training requires the original dataset; inference with the included trained model needs only the relevant event observations. Maps show pixel coordinates, not geographic basemap overlays. Use Python 3.12 with `requirements-real.txt` for checkpoint compatibility.
 
-**Why `.venv` does not appear in Git:** it contains installed packages and machine-specific paths. Git tracks `pyproject.toml`, from which the environment can be recreated. `.venv`, input data, and generated runs intentionally stay outside Git.
+**Why `.venv` does not appear in Git:** it contains installed packages and machine-specific paths. Recreate it from the dependency files. The published checkpoint is tracked under `models/`; working input data and generated runs remain excluded from ordinary Git commits. Large dataset downloads belong in GitHub Releases rather than Git history.
 
 ### Command-line workflow
 
@@ -41,6 +41,8 @@ With uv installed, `uv sync --extra dev --extra geo` and `uv run ember demo` are
 The demo generates synthetic fire sequences, trains on synthetic 2018/2019 events, and evaluates synthetic 2020 events. It writes `metrics.json` and per-tile probability maps in `runs/demo/predictions/`. These scores test software behavior and are **not evidence of real wildfire skill**. The VS Code launch configuration runs this same demo after dependencies are installed.
 
 ## Real data workflow
+
+See [GitHub dataset and checkpoint instructions](docs/GITHUB_DATA.md) for the release mirror, part verification and portable setup. The complete real trained checkpoint is included in this repository; the application opens its real results by default.
 
 Download and extract the original [WildfireSpreadTS archive](https://zenodo.org/records/8006177) separately. It is about 48.4 GB compressed; allow substantial additional disk space. No automatic large download is triggered. Dataset licensing is separate from this repository's MIT license; retain the dataset attribution and CC BY 4.0 notice.
 

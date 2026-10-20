@@ -1,0 +1,167 @@
+{
+  "source": "https://zenodo.org/records/8006177/files/WildfireSpreadTS.zip?download=1",
+  "source_doi": "10.5281/zenodo.8006177",
+  "license": "CC-BY-4.0",
+  "archive": "WildfireSpreadTS.zip",
+  "bytes": 48359369821,
+  "parts": [
+    {
+      "name": "WildfireSpreadTS.zip.part001",
+      "bytes": 1610612736,
+      "sha256": "2d41ca12ea35b8db002e7f1cf7a667396a9fe248d8a0bdf1a54b3a293b920b80"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part002",
+      "bytes": 1610612736,
+      "sha256": "eb9616d890c2baa927c1af8038325cb639663ee520f1fc735938cec720ca3e55"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part003",
+      "bytes": 1610612736,
+      "sha256": "e8d2f77ecd78287f24aaf511aa701b8a9cbb173fa30d3c392b0f82fdc91a826a"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part004",
+      "bytes": 1610612736,
+      "sha256": "afc9d460a4db86961c9a5c0f2e817605dff73bf2506d42fc6004079ae592c833"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part005",
+      "bytes": 1610612736,
+      "sha256": "22aaee79998356abab4a741eb4107e0629e23f01aa2aab888ea24bea0c7b78d9"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part006",
+      "bytes": 1610612736,
+      "sha256": "b97c44662139ebeafcdc4fb216b674cd87de425c921be87d01246c8d001a4219"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part007",
+      "bytes": 1610612736,
+      "sha256": "d6665319c7cddbca2b4a8138e665eb434f52aa996099c840787d0faaeb6c36ef"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part008",
+      "bytes": 1610612736,
+      "sha256": "dd70e9e6812ab93d5d72060d80378e21ee43f35984ecc02898822b28370fc458"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part009",
+      "bytes": 1610612736,
+      "sha256": "52ed4416cb66a2f36407f348ca0f54304761c6c977319bb9b5a6fc1e1ffda8e8"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part010",
+      "bytes": 1610612736,
+      "sha256": "1aceac964eb46601f12d73154df7be0c0f31a44001652e4c790de893062fb911"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part011",
+      "bytes": 1610612736,
+      "sha256": "8b29345ffb5aa772c0817ca85366dd90bd76b2c4751cf28092d4cfcefd11eac5"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part012",
+      "bytes": 1610612736,
+      "sha256": "749c63770dfbdb80e98e0d20b0e7d38b1a06e50a466c121a6fc955913472a7b8"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part013",
+      "bytes": 1610612736,
+      "sha256": "06650ee43bcceadbf00a0dbfe16e2d50a2a21305c0fc9ce25681ff0126954ea4"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part014",
+      "bytes": 1610612736,
+      "sha256": "94eae649b8483482ee919bed72b19b50ceb99ad446f93c2f0c99422c66039eb1"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part015",
+      "bytes": 1610612736,
+      "sha256": "0007e47c3c416d10ec7e8409e538721902e1bef3bae89695833c817957eb1859"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part016",
+      "bytes": 1610612736,
+      "sha256": "78296529d7a8d959c6534179634e53f83acfec4b9fef8b324b38fe6fc51561d4"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part017",
+      "bytes": 1610612736,
+      "sha256": "ca620974b07982a1bf180b1c172beba36068ca810dfb57208c152e092b997173"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part018",
+      "bytes": 1610612736,
+      "sha256": "be1229d53c5407214aad1c698a3ea64ab53ed3c30a03e35be27b4f5660e9c782"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part019",
+      "bytes": 1610612736,
+      "sha256": "8d682ca36e058de686cfc13c63d54319bedd9ad0051ae6fbcfd5dee0d883b7cf"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part020",
+      "bytes": 1610612736,
+      "sha256": "edca5b78d63a14274a77e7cac39b42d69b6008ccae6c7e718b1ecb703a81da82"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part021",
+      "bytes": 1610612736,
+      "sha256": "6ee55906b1ae228bb83789d13a8b7502143af486dab98bb775c12423d7ec8a53"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part022",
+      "bytes": 1610612736,
+      "sha256": "b3b1e5691f69c3ba5b4d7dde114c7c7c747f037409b7a10e3e0fea8ac6128ee8"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part023",
+      "bytes": 1610612736,
+      "sha256": "213aee0efe9ee2ccec9f140b658fc120b8eb65036390f46f2de8b37fe69c56b5"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part024",
+      "bytes": 1610612736,
+      "sha256": "988777bca3b8d4b01952cc7998e5a133de2c9f0c59deb504a8184712af5cc68c"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part025",
+      "bytes": 1610612736,
+      "sha256": "ab9694ff00e2ac91fba0ae9025408c70693899dc7e0c228e50b4819a456e5b87"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part026",
+      "bytes": 1610612736,
+      "sha256": "c3c9b7568889cb81b510c09faebaa9e6b6a135a6ffa2a2fe475fffcee93a61b9"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part027",
+      "bytes": 1610612736,
+      "sha256": "daeef93caa60170bcb229f19805058e23b75f44e597aeb0115ba6b1593ea40e3"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part028",
+      "bytes": 1610612736,
+      "sha256": "bcdf7ec5c2332625e09d409e7ca6ab084874249749c224a9beccf8454b78c9a4"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part029",
+      "bytes": 1610612736,
+      "sha256": "fdf8ee75f6b1bccb5e154342c013408a6c9156ac357f2b973d813283834c2e58"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part030",
+      "bytes": 1610612736,
+      "sha256": "dcbb69eaeea063aa9f19d936d3def25ab997926786b206a4b7078af3d9e402e7"
+    },
+    {
+      "name": "WildfireSpreadTS.zip.part031",
+      "bytes": 40987741,
+      "sha256": "4bbd9daf14a210c200584df78f960b3a191db204e16b7f2646d9b79e60252460"
+    }
+  ],
+  "md5": "dc1a04e63ccc70037b277d585b8fe761",
+  "sha256": "25bbbf1d71e316610c552ef611a155b69869606ec41e5b3fbec093ceba95538c"
+}
+

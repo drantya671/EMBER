@@ -10,17 +10,7 @@ import streamlit as st
 
 from ember.data import forecast_samples, prepare, load_samples, FEATURE_NAMES
 from ember.pipeline import fit, run_evaluation, save_models, load_models
-from ember.synthetic import demo_samples
 from ember.visuals import event_maps
-
-
-@st.cache_resource(show_spinner=False)
-def demo_data():
-    samples = list(demo_samples(42))
-    models = fit((s for s in samples if s.split == "train"), seed=42)
-    validation = [s for s in samples if s.split == "validation"]
-    metrics = run_evaluation(models, validation, bootstrap=30)
-    return models, validation, metrics
 
 
 def heatmap(grid, title):
@@ -101,30 +91,21 @@ def main():
     st.sidebar.caption("Environmental Model for\nBurn Evaluation and Risk")
     local_file = Path(".ember-local.json")
     local = json.loads(local_file.read_text()) if local_file.exists() else {}
-    model_default = local.get("model_folder", "runs/model")
+    model_default = local.get("model_folder", "models/real-20261019")
     raw_default = local.get("raw_folder", "data/raw")
-    mode = st.sidebar.radio("Workspace", ["Explore demo", "Saved validation", "Predict from observations", "Train & validate", "Help"])
+    mode = st.sidebar.radio("Workspace", ["Saved validation", "Predict from observations", "Train & validate", "Help"], key="real_workspace")
     st.sidebar.divider()
     st.sidebar.caption("Research software · next-day new active-fire detections. Not an operational warning system.")
     st.title("From observations to a clearer picture.")
     st.write("Explore fire-detection probabilities, compare models, and inspect the evidence behind a forecast.")
     try:
-        if mode == "Explore demo":
-            st.info("SYNTHETIC DEMO — generated examples, not real locations or measured wildfire accuracy. No dataset download needed.")
-            with st.spinner("Preparing the demonstration models…"):
-                models, samples, metrics = demo_data()
-            events = sorted({s.fire_id for s in samples})
-            event = st.selectbox("Fire event", events)
-            days = sorted({s.day for s in samples if s.fire_id == event})
-            day = st.select_slider("Observation day", options=days, value=days[-1])
-            tiles = [s for s in samples if s.fire_id == event and s.day == day]
-            show_maps(event_maps(models, tiles), day, event, True)
-            comparison(metrics, True)
-        elif mode == "Saved validation":
+        if mode == "Saved validation":
             folder = st.text_input("Completed model run folder", model_default)
             report_path = Path(folder) / "validation.json"
             if report_path.exists():
                 result = json.loads(report_path.read_text())
+                if result.get("synthetic") is not False or result.get("split") != "validation":
+                    raise ValueError("This workspace requires a real-data validation report.")
                 st.info("REAL DATA · 2020 validation. Model selection uses these results; 2021 remains untouched.")
                 st.caption(result.get("scope", "Validation dataset"))
                 st.caption(result.get("note", ""))
@@ -152,7 +133,7 @@ def main():
             st.warning("Real-input research prediction. A trained model and at least two daily, original 23-band GeoTIFFs are required. Supply only observations available through the issue day.")
             with st.form("forecast_inputs"):
                 model_path = st.text_input("Trained model folder", model_default)
-                event_path = st.text_input("Event observations folder", local.get("event_folder", "data/current-event"))
+                event_path = st.text_input("Event observations folder", local.get("event_folder", "data/raw/2020/fire_23654679"))
                 trust = st.checkbox("I created or trust this model file", help="Models use Python pickle; loading an untrusted model can execute code.")
                 submit = st.form_submit_button("Generate prediction", type="primary")
             if submit:
@@ -200,9 +181,9 @@ def main():
                 comparison(metrics, False)
         else:
             st.subheader("Your first run")
-            st.write("Start with Explore demo. Choose an event and day, compare prediction models, and move the threshold to inspect the map. Download maps or a report when needed.")
+            st.write("Start with Saved validation to inspect measured 2020 results and real observation maps. Predict from observations uses the included trained model and an original GeoTIFF event folder. The interface does not generate synthetic data.")
             st.subheader("Do I need the dataset?")
-            st.write("Demo: no. Real model training and evaluation: yes. Prediction with an existing trained model: only the relevant event observations, not the complete training archive.")
+            st.write("Viewing the included validation results needs no large dataset download. New predictions need the relevant event observations. Retraining requires the full training partitions.")
             st.link_button("Open WildfireSpreadTS dataset", "https://zenodo.org/records/8006177")
             st.write("The original archive is about 48.4 GB compressed. Extract it into year/event/date.tif folders. It belongs on the app's machine, not necessarily on your laptop. The app does not automatically download it.")
             st.subheader("What am I looking at?")

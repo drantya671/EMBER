@@ -1,0 +1,33 @@
+{
+  "max_pixels": 1000000,
+  "seed": 42,
+  "train_years": [
+    2018,
+    2019
+  ],
+  "validation_year": 2020,
+  "test_year_untouched": 2021,
+  "bootstrap": 200,
+  "ap_method": "quantized_log_odds_65536_bins",
+  "packages": {
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.6.1",
+    "rasterio": "1.4.4"
+  },
+  "source_sha256": {
+    "data.py": "786e7375f6a74f81887a78fca378eda41db8cf7e1dc147743da309412c9918cf",
+    "models.py": "487a0fb8e3f4531d70e4174a8de26b9d37c8c859ede54b50be49d3f623a72d20",
+    "pipeline.py": "c84207d52602fcfc34280c986904522385319df66301249412ad9570d1dc2cfa",
+    "streaming.py": "d560327493ab57c2e573116355f30d409ecc123297e5e1bbdfef8a5d62ec5ad4"
+  },
+  "archive_md5": "dc1a04e63ccc70037b277d585b8fe761",
+  "training_diagnostics": {
+    "training_pixels": 1000000,
+    "P_rate_metres_per_hour": 0.03457745919312248,
+    "growth_training_transitions": 4945,
+    "P_sigma_metres_per_sqrt_hour": 204.59556424468892,
+    "training_events": 250,
+    "logistic_iterations": 14
+  }
+}

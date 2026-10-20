@@ -1,0 +1,28 @@
+name: Publish original dataset
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/real-app-assets]
+    paths:
+      - .github/workflows/publish-dataset.yml
+      - scripts/publish_dataset.py
+      - scripts/dataset-checksums.json
+permissions:
+  contents: write
+concurrency:
+  group: publish-original-dataset
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Mirror and verify original dataset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/publish_dataset.py
+
