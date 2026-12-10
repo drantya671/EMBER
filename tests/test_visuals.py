@@ -45,6 +45,12 @@ def test_app_real_default_and_prediction_error():
     assert "Explore demo" not in app.sidebar.radio[0].options
     assert any("REAL DATA" in info.value for info in app.info)
     assert len(app.metric) == 3
+    cases = next(r for r in app.radio if r.label == "Validation example")
+    assert cases.value == "Active spread case"
+    app.selectbox[1].select("Hits and misses").run()
+    assert not app.exception
+    assert any("Recall" in c.value for c in app.caption)
+    next(r for r in app.radio if r.label == "Validation example").set_value("First validation day").run()
     app.selectbox[0].select("P").run()
     assert not app.slider  # P has no active source in the saved example.
     assert any("no active fire detections" in info.value for info in app.info)
