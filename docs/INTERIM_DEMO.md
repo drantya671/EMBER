@@ -37,6 +37,8 @@ If the port or network fails during the meeting, use steps 2–4 as the worked c
 
 ## Evidence and reproducibility
 
+![Three views of the January 8 case showing the P forecast, observed new detections, and errors at a 20 percent threshold.](figures/interim-case.png)
+
 The [full-year report](../models/real-20261019/validation.json) uses 322,250,010 eligible pixel-days, including 315,687 positives. Its AP uses 65,536 score bins and its Brier scores are exact. The new case is the first 2020 event and consecutive date pair in sorted order with at least one active source and one new next-day detection. Selection uses the observed outcome to find an informative example. It does not use a model score. Tomorrow’s label is used for retrospective comparison only.
 
 To regenerate the case from extracted [WildfireSpreadTS](https://doi.org/10.5281/zenodo.8006177) data in the project environment, run `.venv/bin/python scripts/build_interim_case.py --raw data/raw --out runs/rebuilt-interim`. The output JSON identifies each source file, its SHA-256, the selection rule and the checkpoint hash. The derived maps use data by Gerard, Zhao and Sullivan (2023), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The existing checkpoint and full-year scores are unchanged. This milestone does not report a 2021 test result.
