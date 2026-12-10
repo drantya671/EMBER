@@ -7,6 +7,8 @@ Implemented: B0 persistence under the new-detection mask, B1 logistic regression
 
 ## Start in VS Code / Codespaces
 
+For the interim review, open the [Canva presentation](https://canva.link/j375grb9arwzgaa) and the [presenter's demo guide](docs/INTERIM_DEMO.md). The app includes a January 2020 case with saved predictions and next-day detections. You can demonstrate the threshold controls without downloading raw data.
+
 ### Visual application
 
 **Windows quick start (Python 3.12 installed):** clone this repository using VS Code's **Git: Clone**, open the EMBER folder, then choose **Terminal → Run Task → EMBER: set up and launch**. The task creates `.venv`, installs the matching dependencies once, and opens the app at http://localhost:8501. Keep its terminal running. No retraining or full dataset download is required to explore the included real results.

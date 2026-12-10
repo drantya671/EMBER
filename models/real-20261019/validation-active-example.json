@@ -1,0 +1,66 @@
+{
+  "dataset": "WildfireSpreadTS (Gerard, Zhao & Sullivan, 2023)",
+  "dataset_doi": "10.5281/zenodo.8006177",
+  "dataset_license": "CC BY 4.0",
+  "split": "validation",
+  "year": 2020,
+  "synthetic": false,
+  "selection": "First 2020 event and consecutive issue/target dates in sorted order with at least one current active pixel and at least one new next-day detection. Selection uses observed labels for illustration, never model scores.",
+  "scope": "One retrospectively selected example; not an estimate of overall performance.",
+  "fire_id": "fire_23654679",
+  "issue_day": "2020-01-07",
+  "target_day": "2020-01-08",
+  "history_dates": [
+    "2020-01-01",
+    "2020-01-02",
+    "2020-01-03",
+    "2020-01-04",
+    "2020-01-05",
+    "2020-01-06",
+    "2020-01-07"
+  ],
+  "model_sha256": "08c482d36030c48e5e7217c50f5eb76b42254290dc8ca9a03894eee62b446b86",
+  "input_sha256": {
+    "2020-01-01.tif": "3aa73496f3c0af3fb2a65428be7c83d6ef10a49ec656633ac2f266f2007a28c4",
+    "2020-01-02.tif": "45d854ee089aaf413f343893d0df9885e90b043ad5648d83996b5972d39b9f5c",
+    "2020-01-03.tif": "eae90785afe56e6f0717045948c45ef6c87f0a34a6a0424abbd755019c23b512",
+    "2020-01-04.tif": "5ffdd7fcd2a0b8bbfa2fe6af446c64adcf42cef87ad46d51bf728f892eac69f6",
+    "2020-01-05.tif": "0f86fb44b85169c1bf040dec7f295c4cc372218b4a2953ac1e5b6fd6ba1e7040",
+    "2020-01-06.tif": "26e375d1d5e7b5b222c1443e869971c4d098d86654e0605f9840c04dfbe36961",
+    "2020-01-07.tif": "d2e8fd3f01607bb70b89786bc034d8db68eb25f74fbda3229c01e1e83b0bff4e",
+    "2020-01-08.tif": "e42ecec408a08a881a709e34141b564d437cd8c607cf6c9901f416236cbfb93e"
+  },
+  "shape": [
+    336,
+    293
+  ],
+  "eligible_pixels": 98444,
+  "active_today": 4,
+  "observed_new": 33,
+  "models": {
+    "B0": {
+      "expected_count": 0.0,
+      "max_probability": 0.0,
+      "ap_exact": 0.00033521596034293607,
+      "brier": 0.00033521596034293607
+    },
+    "B1": {
+      "expected_count": 6.909177778948819,
+      "max_probability": 0.004676943098522727,
+      "ap_exact": 0.21204296581384652,
+      "brier": 0.0003335789707947621
+    },
+    "P": {
+      "expected_count": 28.166230159234956,
+      "max_probability": 0.708522558193316,
+      "ap_exact": 0.38441436598114564,
+      "brier": 0.0002518954353876152
+    },
+    "T+B1": {
+      "expected_count": 18.494733211939476,
+      "max_probability": 0.012441429097954251,
+      "ap_exact": 0.21204296581384652,
+      "brier": 0.0003311500184546942
+    }
+  }
+}

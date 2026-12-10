@@ -12,6 +12,7 @@ import streamlit as st
 from ember.data import forecast_samples, prepare, load_samples, FEATURE_NAMES
 from ember.pipeline import fit, run_evaluation, save_models, load_models
 from ember.visuals import event_maps
+from ember.case_review import threshold_review
 
 
 def heatmap(grid, title, contrast=False):
@@ -69,15 +70,36 @@ def show_maps(maps, issue_day, event, synthetic):
             st.info("No pixels reach the selected threshold. Lower it to highlight smaller probabilities; a uniform highlight is not a missing map.")
     else:
         st.info("No eligible pixels are available in this frame.")
+    review = None
+    if "Observed next day" in maps:
+        review = threshold_review(grid, maps["Observed next day"], threshold)
+        tn, fp, fn, tp = review.counts
+        precision = f"{review.precision:.1%}" if review.precision is not None else "undefined (no pixels flagged)"
+        recall = f"{review.recall:.1%}" if review.recall is not None else "undefined (no new detections observed)"
+        st.markdown("**Threshold results for this event and day**")
+        st.write(f"{tp:,} hits · {fp:,} false alarms · {fn:,} missed detections · {tn:,} correct negatives")
+        st.caption(f"Precision {precision} · Recall {recall}. Only eligible pixels enter these counts. "
+                   "Changing the slider leaves the full-year validation scores unchanged.")
     left, right = st.columns(2)
     with left:
         st.plotly_chart(heatmap(grid, f"{model} · probability", contrast == "Reveal low probabilities"), width="stretch")
     with right:
         layer = st.selectbox("Compare with", ["Threshold highlight", "Active on issue day"] +
-                             (["Observed next day"] if "Observed next day" in maps else []))
-        other = np.where(valid, highlighted.astype(float), np.nan) if layer == "Threshold highlight" else maps[layer]
-        figure = heatmap(other, layer)
-        figure.data[0].colorbar.title.text = "0 = no / 1 = yes"
+                             (["Observed next day", "Hits and misses"] if review is not None else []))
+        if layer == "Hits and misses":
+            figure = heatmap(review.outcomes, layer)
+            labels = ["Correct negative", "False alarm", "Missed", "Hit"]
+            colors = ["#263840", "#dfb44e", "#d26555", "#41b3a5"]
+            scale = [(v, color) for j, color in enumerate(colors) for v in (j/4, (j+1)/4)]
+            figure.update_traces(zmin=-.5, zmax=3.5, colorscale=scale,
+                                 colorbar=dict(title="Outcome", tickmode="array", tickvals=list(range(4)),
+                                               ticktext=labels),
+                                 hovertemplate="Column %{x}<br>Row %{y}<br>Outcome code %{z:.0f}<extra></extra>")
+            st.caption("Hover codes: 0 correct negative · 1 false alarm · 2 missed · 3 hit. Grey gaps are excluded.")
+        else:
+            other = np.where(valid, highlighted.astype(float), np.nan) if layer == "Threshold highlight" else maps[layer]
+            figure = heatmap(other, layer)
+            figure.data[0].colorbar.title.text = "0 = no / 1 = yes"
         st.plotly_chart(figure, width="stretch")
     st.caption("Maps use the input pixel grid, not street-map coordinates. Observed next-day detections are shown only for retrospective evaluation.")
     data = BytesIO()
@@ -174,11 +196,19 @@ def main():
                 st.caption(f"Evaluated {counts.get('fires', '?')} fire events · {counts.get('pixels', 0):,} eligible pixel-days · {counts.get('positives', 0):,} new detections.")
                 st.caption("B0 · persistence baseline  |  B1 · logistic model  |  P · stochastic spread  |  T+B1 · growth-adjusted logistic model")
                 comparison(result["metrics"], result.get("synthetic", False))
-                example = Path(folder) / "validation-example.npz"
-                if example.exists():
-                    with np.load(example, allow_pickle=False) as a:
+                cases = {"Active spread case": ("validation-active-example.npz",
+                             "First qualifying 2020 event/day in sorted event and date order with an active "
+                             "source and an observed new detection the next day. Selected to illustrate the "
+                             "controls. Use the full-year scores above to compare models."),
+                         "First validation day": ("validation-example.npz",
+                             "First event/day in the validation traversal, selected before scoring.")}
+                available = [label for label, (filename, _) in cases.items() if (Path(folder)/filename).is_file()]
+                if available:
+                    case = st.radio("Validation example", available, horizontal=True) if len(available) > 1 else available[0]
+                    filename, description = cases[case]
+                    st.caption(description)
+                    with np.load(Path(folder)/filename, allow_pickle=False) as a:
                         maps = {k:a[k] for k in ["B0","B1","P","T+B1","Observed next day","Active on issue day"]}
-                        st.caption("Example: first event/day in the validation traversal, selected before scoring.")
                         show_maps(maps,str(a["issue_day"]),str(a["fire_id"]),False)
             else:
                 st.info("No completed validation report yet. Training progress appears below when available.")
